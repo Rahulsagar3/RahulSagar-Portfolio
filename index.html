@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Rahul Sagar — D2C Brand Strategist, creative thinker and content strategist.">
 <title>Rahul Sagar | D2C Brand Strategist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>
 :root{
   --burgundy:#91222C; --cream:#F8E6D2; --brown:#704D3B;
@@ -137,6 +140,28 @@ footer{padding-top:55px;font-size:.85rem}
  .about-photo img{height:320px}
  nav{padding:10px 12px}.logo{font-size:1.15rem}
 }
+
+/* ===== Inline videos: autoplay, muted ===== */
+.video-card video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;background:#111}
+.video-card button,.video-card small{z-index:2}
+.video-card.is-live>button:not(.play-corner),.video-card.is-live>small{display:none}
+
+/* ===== Behind the scenes (black, white Instrument Serif) ===== */
+.bts-section{background:#000;color:#fff;font-family:"Instrument Serif",Georgia,"Times New Roman",serif;padding:88px 0}
+.bts-section h2{font-family:inherit;font-weight:400;text-transform:uppercase;text-align:center;letter-spacing:.03em;font-size:clamp(2.2rem,5vw,4rem);line-height:1;margin:0 0 40px;color:#fff}
+.bts-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.bts-card{position:relative;aspect-ratio:9/16;background:#272727;border-radius:12px;overflow:hidden;isolation:isolate}
+.bts-card video,.bts-card iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;background:#111;z-index:0}
+.bts-card iframe{transform:scale(var(--zoom,1));transform-origin:center center}
+.bts-label{position:absolute;inset:0;z-index:2;display:grid;place-items:center;text-align:center;padding:18px;font-size:clamp(1.35rem,2.1vw,2rem);line-height:1.1;color:#fff;pointer-events:none}
+.bts-card.is-live .bts-label{place-items:end center;padding-bottom:20px;background:linear-gradient(to bottom,transparent 55%,rgba(0,0,0,.82));text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.bts-open{position:absolute;top:10px;right:10px;z-index:3;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-family:Inter,system-ui,sans-serif;font-size:.95rem;border:1px solid rgba(255,255,255,.35);transition:background .2s}
+.bts-open:hover{background:rgba(255,255,255,.25)}
+@media(max-width:850px){
+ .bts-row{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:44%;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px;scrollbar-width:thin}
+ .bts-card{scroll-snap-align:start}
+}
+@media(max-width:560px){.bts-row{grid-auto-columns:66%}.bts-section{padding:62px 0}}
 </style>
 </head>
 <body>
@@ -192,6 +217,13 @@ footer{padding-top:55px;font-size:.85rem}
 </section>
 
   
+<section class="bts-section" id="behind-the-scenes" aria-labelledby="btsTitle">
+ <div class="wrap">
+  <h2 id="btsTitle">Behind the scenes</h2>
+  <div class="bts-row" id="btsRow"></div>
+ </div>
+</section>
+
 <section class="ugc-section wrap" id="ugc">
  <div class="section-head"><span class="eyebrow">Content library</span><h2>UGC videos.</h2><p>Planned, scripted, tested and repurposed for paid campaigns. Tap to watch.</p></div>
  <div id="videoCategories"></div>
@@ -266,9 +298,8 @@ const VIDEO_CATEGORIES = ["Eyewear","Jewellery","Women's ethnic wear","Men's wea
 const VIDEO_LIBRARY = {
   "Eyewear": [
     "https://www.dropbox.com/scl/fi/qzobifbfm8ku4prl88ym9/005-LENSKART-FCB-RAID-PRODUCTION-REEL-2709-without-pov.mp4?rlkey=wxagntmfett9e47lip8w044ro&st=wbn9vppz&e=2&dl=0",
-    "https://drive.google.com/drive/folders/16mypT5ZCF7_fOflkmXnqOvMCQ3cR8Gl3",
     "https://drive.google.com/file/d/1MbqDYb-LZiLQOVCxJgdOWvwC5oaI9iAa/view?usp=drive_link",
-    "https://drive.google.com/drive/folders/1TGk3wt-PRmzceLvoxJSGM_4-mb99grUE"
+    "https://drive.google.com/file/d/1jjbf1U_Vn6OWtpjXT-rnvH8gQwotcx1a/view?usp=sharing"
   ],
   "Jewellery": [
     "https://f.io/QdxPBqjX",
@@ -327,16 +358,105 @@ CASE_STUDIES.forEach((item,index)=>{
 });
 renderCase(0);
 
+/* =====================================================================
+   VIDEO ENGINE — every video on the site autoplays, loops and is MUTED.
+   Videos only load/play while on screen (keeps the page light).
+   ===================================================================== */
+// Safety net: no video anywhere on the site can ever play with sound.
+document.addEventListener("play",e=>{if(e.target&&e.target.tagName==="VIDEO"){e.target.muted=true;}},true);
+
+const videoObserver=new IntersectionObserver(entries=>{
+  entries.forEach(entry=>{
+    const v=entry.target;
+    if(entry.isIntersecting){
+      if(!v.getAttribute("src")&&v.dataset.src){v.src=v.dataset.src;}
+      v.muted=true;
+      const p=v.play();if(p&&p.catch)p.catch(()=>{});
+    }else{v.pause();}
+  });
+},{rootMargin:"250px 0px",threshold:.1});
+
+// Turns a share link (or a direct file path) into something a <video> or <iframe> can play.
+function parseMedia(url){
+  if(!url)return null;
+  // Direct video file you host yourself, e.g. "videos/direction.mp4" — always works
+  if(!/^https?:/i.test(url)&&/\.(mp4|webm|mov|m4v|ogv)(\?.*)?$/i.test(url))return {srcs:[url]};
+  let u;try{u=new URL(url);}catch(e){return null;}
+  const host=u.hostname.replace(/^www\./,"");
+  if(host==="dropbox.com"||host==="dl.dropboxusercontent.com"){
+    u.searchParams.delete("dl");u.searchParams.set("raw","1");
+    return {srcs:[u.toString()]};
+  }
+  if(/\.(mp4|webm|mov|m4v|ogv)$/i.test(u.pathname))return {srcs:[u.toString()]};
+  if(host==="drive.google.com"){
+    const m=u.pathname.match(/\/file\/d\/([^/]+)/);
+    if(m)return {
+      srcs:["https://drive.usercontent.google.com/download?id="+m[1]+"&export=download&confirm=t",
+            "https://drive.google.com/uc?export=download&confirm=t&id="+m[1]],
+      embed:"https://drive.google.com/file/d/"+m[1]+"/preview"};
+  }
+  return null; // Frame.io (f.io / frame.io share pages), folders, etc. are web pages, not video files
+}
+
+function attachMedia(card,url,opts){
+  opts=opts||{};
+  const media=parseMedia(url);
+  if(!media)return false;
+  let tryIndex=0;
+  const v=document.createElement("video");
+  v.muted=true;v.defaultMuted=true;v.setAttribute("muted","");
+  v.loop=true;v.autoplay=true;v.controls=false;v.preload="metadata";
+  v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");
+  v.disablePictureInPicture=true;v.tabIndex=-1;v.setAttribute("aria-hidden","true");
+  v.dataset.src=media.srcs[0];
+  v.addEventListener("volumechange",()=>{if(!v.muted)v.muted=true;});
+  v.addEventListener("playing",()=>card.classList.add("is-live"));
+  v.addEventListener("error",()=>{
+    tryIndex++;
+    if(tryIndex<media.srcs.length){v.src=media.srcs[tryIndex];v.load();const p=v.play();if(p&&p.catch)p.catch(()=>{});return;}
+    videoObserver.unobserve(v);v.remove();card.classList.remove("is-live");
+    if(opts.iframe&&media.embed&&!card.querySelector("iframe")){
+      const f=document.createElement("iframe");
+      f.src=media.embed;f.loading="lazy";f.allow="autoplay; fullscreen";f.allowFullscreen=true;f.title=opts.title||"Video";
+      f.style.setProperty("--zoom",opts.zoom||1); // 1 = Drive player at its natural fit; raise to crop in
+      card.insertBefore(f,card.firstChild);card.classList.add("is-live");
+    }
+  });
+  card.insertBefore(v,card.firstChild);
+  videoObserver.observe(v);
+  return true;
+}
+
+/* ---------- Behind the scenes: edit titles / links here (zoom: 1 = no crop; only used if Drive's own player is showing) ---------- */
+const BTS_VIDEOS=[
+  {title:"Creative Ideation & Scripting",zoom:1.4,url:"https://drive.google.com/file/d/1667g7s61vxxboSgzUP-weXklRdKPXkG0/view?usp=sharing"},
+  {title:"Direction",url:"https://drive.google.com/file/d/1_xnFwu7QD6nWGgamhP3Lr06k8qDesZLb/view?usp=sharing"},
+  {title:"Production",url:"https://drive.google.com/file/d/1WosM5AoOW_tPzebmH8EM0ZVIJ5r7cykP/view?usp=sharing"},
+  {title:"Acting",url:"https://drive.google.com/file/d/1A96vLabpsPP17mzA9aO63s8GFizH3SJH/view?usp=sharing"},
+  {title:"AI",url:"https://drive.google.com/file/d/1Hw--E0eoCXfUZPN8F2trkrxeOZ8RT1Rw/view?usp=sharing"}
+];
+const btsRow=document.getElementById("btsRow");
+BTS_VIDEOS.forEach(item=>{
+  const card=document.createElement("article");card.className="bts-card";
+  const label=document.createElement("div");label.className="bts-label";label.textContent=item.title;
+  const open=document.createElement("a");open.className="bts-open";open.href=item.url;open.target="_blank";open.rel="noopener noreferrer";
+  open.setAttribute("aria-label","Open "+item.title+" video in a new tab");open.textContent="↗";
+  card.append(label,open);btsRow.appendChild(card);
+  attachMedia(card,item.url,{iframe:true,title:item.title,zoom:item.zoom});
+});
+
 const videoCategories = document.getElementById("videoCategories");
 VIDEO_CATEGORIES.forEach(category=>{
  const section=document.createElement("div");section.className="video-category";
  section.innerHTML=`<h3>${category}</h3><div class="video-grid"></div>`;
  const grid=section.querySelector(".video-grid");
- for(let i=0;i<4;i++){
+ const slots=(VIDEO_LIBRARY[category]||[]).length||4;
+ for(let i=0;i<slots;i++){
   const url=(VIDEO_LIBRARY[category]||[])[i]||"";
   const button=document.createElement("div");button.className="video-card";
   button.innerHTML=`<button type="button" aria-label="Open ${category} video ${i+1}">▶</button><small>${url?"Watch video ↗":"Replace with video"}</small><button class="play-corner" type="button" aria-label="Open video">↗</button>`;
   button.addEventListener("click",()=>openVideo(category,i,url));grid.appendChild(button);
+   if(url)attachMedia(button,url,{iframe:false});
  }
  videoCategories.appendChild(section);
 });
